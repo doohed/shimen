@@ -17,6 +17,7 @@ shimen <url>
 - Keyboard and mouse navigation with link hints and history
 - Correct wrapping of Japanese, Chinese and Korean text
 - Plain Markdown output when piped
+- Opens local HTML and Markdown files, and browses directories
 
 ## Installation
 
@@ -37,6 +38,16 @@ shimen <url> [options]
 ```
 
 The scheme is optional: `shimen example.com` opens `https://example.com`.
+
+Local files and directories work too:
+
+```sh
+shimen README.md          # Markdown, rendered as a page
+shimen ./docs/index.html  # HTML, with its local images and links
+shimen ~/notes            # a directory listing to browse
+```
+
+A path is opened when it starts with `/`, `./`, `../` or `~`, or when a file by that name exists. Markdown is GitHub-flavored, with tables, task lists and footnotes. Markdown served over the web, such as raw files on GitHub, is rendered the same way.
 
 In a terminal, shimen opens an interactive browser. When its output is redirected, it prints Markdown instead:
 
@@ -102,8 +113,9 @@ Links that are not web pages, such as `mailto:` links and PDFs, open in the syst
 |---|---|
 | `src/main.rs` | Command-line interface and print mode |
 | `src/browser.rs` | Interactive browser |
-| `src/page.rs` | Loading a URL into a document |
+| `src/page.rs` | Loading a URL into a document, Markdown to HTML |
 | `src/net.rs` | HTTP client |
+| `src/local.rs` | Local files and directories |
 | `src/document.rs` | HTML to document model |
 | `src/render.rs` | Layout and styling |
 | `src/images.rs` | Parallel image loading |

@@ -1,6 +1,7 @@
 mod browser;
 mod document;
 mod images;
+mod local;
 mod net;
 mod page;
 mod pixels;
@@ -19,12 +20,14 @@ use pixels::ColorDepth;
 
 /// Read web pages in the terminal, like Markdown, with pixel-art images.
 ///
+/// Also opens local HTML and Markdown files, and lists directories.
+///
 /// In a terminal, opens an interactive browser (press ? for keys).
 /// When piped, prints Markdown instead (e.g. `shimen example.com > page.md`).
 #[derive(Parser)]
 #[command(version, before_help = concat!("紙面 · shimen v", env!("CARGO_PKG_VERSION")))]
 struct Args {
-    /// Page to read (the https:// is optional)
+    /// Page to read (the https:// is optional), or a local file or directory
     url: String,
 
     /// Text width in columns [default: terminal width, max 100]

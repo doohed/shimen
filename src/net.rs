@@ -5,7 +5,9 @@ use reqwest::blocking::Client;
 use reqwest::header::{ACCEPT, CONTENT_TYPE};
 use url::Url;
 
-const MAX_IMAGE_BYTES: u64 = 25 * 1024 * 1024;
+use crate::local;
+
+pub const MAX_IMAGE_BYTES: u64 = 25 * 1024 * 1024;
 
 pub struct Page {
     /// Final URL after redirects; used to resolve relative links.
@@ -17,6 +19,8 @@ pub enum Body {
     Html(String),
     /// Plain text, shown preformatted.
     Text(String),
+    /// Markdown source, rendered as a page.
+    Markdown(String),
     /// A bare image (e.g. following a link to a .png).
     Image(Vec<u8>),
     /// Something we can't display (PDF, zip…), with its content type.
@@ -30,17 +34,21 @@ pub fn client() -> Result<Client> {
         .build()?)
 }
 
-/// Accepts `example.com` as well as full URLs.
+/// Accepts `example.com` and local paths (`./notes.md`, `~/docs`) as well as full URLs.
 pub fn normalize_url(input: &str) -> Result<Url> {
-    let s = if input.contains("://") {
-        input.to_string()
-    } else {
-        format!("https://{input}")
-    };
-    Url::parse(&s).with_context(|| format!("invalid URL: {input}"))
+    if input.contains("://") {
+        return Url::parse(input).with_context(|| format!("invalid URL: {input}"));
+    }
+    if let Some(url) = local::path_url(input)? {
+        return Ok(url);
+    }
+    Url::parse(&format!("https://{input}")).with_context(|| format!("invalid URL: {input}"))
 }
 
 pub fn fetch_page(client: &Client, url: &Url) -> Result<Page> {
+    if url.scheme() == "file" {
+        return local::fetch_page(url);
+    }
     let mut target = url.clone();
     target.set_fragment(None);
     let resp = client
@@ -59,7 +67,10 @@ pub fn fetch_page(client: &Client, url: &Url) -> Result<Page> {
         .and_then(|v| v.to_str().ok())
         .unwrap_or("text/html")
         .to_ascii_lowercase();
-    let body = if ctype.contains("html") || ctype.contains("xml") {
+    let markdown_path = url.path().to_ascii_lowercase().ends_with(".md");
+    let body = if ctype.contains("markdown") || (ctype.starts_with("text/plain") && markdown_path) {
+        Body::Markdown(resp.text().context("could not read page body")?)
+    } else if ctype.contains("html") || ctype.contains("xml") {
         Body::Html(resp.text().context("could not read page body")?)
     } else if ctype.starts_with("text/") || ctype.contains("json") {
         Body::Text(resp.text().context("could not read page body")?)
@@ -73,6 +84,9 @@ pub fn fetch_page(client: &Client, url: &Url) -> Result<Page> {
 
 /// Fetches image bytes. Errors are short, human-readable strings meant for captions.
 pub fn fetch_image(client: &Client, url: &str) -> Result<Vec<u8>, String> {
+    if url.starts_with("file:") {
+        return local::fetch_image(url);
+    }
     // AVIF is deliberately left out of Accept: we can't decode it, and image
     // CDNs (e.g. Next.js /_next/image) will negotiate WebP/PNG/JPEG instead.
     let resp = client

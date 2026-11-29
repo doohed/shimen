@@ -207,7 +207,7 @@ impl Browser {
 
     fn navigate(&mut self, url: Url, replace: bool) {
         self.mode = Mode::Normal;
-        if !matches!(url.scheme(), "http" | "https") {
+        if !matches!(url.scheme(), "http" | "https" | "file") {
             return self.open_external(&url);
         }
         self.flash_status(&format!("loading {url} …"));
