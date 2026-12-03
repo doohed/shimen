@@ -17,7 +17,7 @@ shimen <url>
 - Keyboard and mouse navigation with link hints and history
 - Correct wrapping of Japanese, Chinese and Korean text
 - Plain Markdown output when piped
-- Opens local HTML and Markdown files, and browses directories
+- Opens local HTML and Markdown files, browses directories, and edits files in your editor
 
 ## Installation
 
@@ -46,6 +46,8 @@ shimen README.md          # Markdown, rendered as a page
 shimen ./docs/index.html  # HTML, with its local images and links
 shimen ~/notes            # a directory listing to browse
 ```
+
+Press `e` while viewing a local file to edit it in `$VISUAL` or `$EDITOR` (`vi` if neither is set). The page reloads with your changes when the editor exits.
 
 A path is opened when it starts with `/`, `./`, `../` or `~`, or when a file by that name exists. Markdown is GitHub-flavored, with tables, task lists and footnotes. Markdown served over the web, such as raw files on GitHub, is rendered the same way.
 
@@ -85,6 +87,7 @@ shimen example.com > page.md
 | `o` | Open a URL |
 | `O` | Edit the current URL |
 | `r` | Reload |
+| `e` | Edit the current local file in `$VISUAL` or `$EDITOR`, then reload |
 | `y` | Copy the selected link, or the page URL |
 | `Esc` | Clear selection |
 | `?` | Show help |
@@ -99,6 +102,7 @@ Links that are not web pages, such as `mailto:` links and PDFs, open in the syst
 | Variable | Effect |
 |---|---|
 | `COLORTERM=truecolor` | Enables 24-bit color images. Detected automatically in most modern terminals |
+| `VISUAL`, `EDITOR` | Editor used by `e`. May include arguments, such as `code --wait` |
 | `NO_COLOR` | Disables colors and images, and prints Markdown |
 
 ## Limitations

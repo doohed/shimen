@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::io::{self, Write};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use anyhow::{Result, bail};
 use crossterm::event::{
@@ -42,6 +42,7 @@ const HELP: &[&str] = &[
     "  H L          back / forward     o  O         open URL / edit URL   ",
     "  r            reload             y            copy link URL         ",
     "  Esc          clear selection    q            quit                  ",
+    "  e            edit local file                                       ",
 ];
 
 struct Page {
@@ -93,8 +94,7 @@ impl TermGuard {
             restore_terminal();
             default_hook(info);
         }));
-        terminal::enable_raw_mode()?;
-        execute!(io::stdout(), terminal::EnterAlternateScreen, event::EnableMouseCapture, cursor::Hide)?;
+        setup_terminal()?;
         Ok(Self)
     }
 }
@@ -103,6 +103,11 @@ impl Drop for TermGuard {
     fn drop(&mut self) {
         restore_terminal();
     }
+}
+
+fn setup_terminal() -> io::Result<()> {
+    terminal::enable_raw_mode()?;
+    execute!(io::stdout(), terminal::EnterAlternateScreen, event::EnableMouseCapture, cursor::Hide)
 }
 
 fn restore_terminal() {
@@ -658,9 +663,46 @@ impl Browser {
                 self.navigate(url, true);
             }
             KeyCode::Char('y') => self.copy_url(),
+            KeyCode::Char('e') => self.edit(),
             KeyCode::Char('?') => self.help = true,
             KeyCode::Esc => self.page_mut().selected = None,
             _ => {}
+        }
+    }
+
+    /// Opens the current local file in the user's editor, then reloads it.
+    fn edit(&mut self) {
+        let url = self.page().url.clone();
+        let path = match url.to_file_path() {
+            Ok(p) if url.scheme() == "file" && p.is_file() => p,
+            _ => {
+                self.message = Some("only local files can be edited".into());
+                return;
+            }
+        };
+        let modified = |p: &std::path::Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+        let before: Option<SystemTime> = modified(&path);
+
+        restore_terminal();
+        let status = editor_command(&path).status();
+        let restored = setup_terminal();
+        if let Err(e) = restored {
+            self.message = Some(format!("can't restore terminal: {e}"));
+            return;
+        }
+        // The editor drew over the screen; force a full relayout and redraw.
+        self.page_mut().layout_for = None;
+
+        match status {
+            Err(e) => self.message = Some(format!("can't start editor: {e} (set $EDITOR)")),
+            Ok(s) if !s.success() => self.message = Some(format!("editor exited with {s}")),
+            Ok(_) if modified(&path) == before && before.is_some() => self.message = Some("no changes".into()),
+            Ok(_) => {
+                self.navigate(url, true);
+                if self.message.as_deref() == Some("reloaded") {
+                    self.message = Some(format!("saved {}", path.display()));
+                }
+            }
         }
     }
 
@@ -687,6 +729,31 @@ impl Browser {
             }
         }
         self.message = Some("no clipboard tool found".into());
+    }
+}
+
+/// The command for `$VISUAL` or `$EDITOR` (falling back to `vi`, or
+/// `notepad` on Windows) to edit `path`. The variable may include arguments,
+/// such as `code --wait`.
+fn editor_command(path: &std::path::Path) -> Command {
+    let editor = ["VISUAL", "EDITOR"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .map(|v| v.to_string_lossy().trim().to_string())
+        .find(|v| !v.is_empty());
+    if cfg!(windows) {
+        let editor = editor.unwrap_or_else(|| "notepad".into());
+        let mut parts = editor.split_whitespace();
+        let mut cmd = Command::new(parts.next().unwrap_or("notepad"));
+        cmd.args(parts).arg(path);
+        cmd
+    } else {
+        // Let the shell split the editor's arguments; the path is passed
+        // separately so it needs no quoting.
+        let editor = editor.unwrap_or_else(|| "vi".into());
+        let mut cmd = Command::new("sh");
+        cmd.arg("-c").arg(format!("{editor} \"$1\"")).arg("sh").arg(path);
+        cmd
     }
 }
 
