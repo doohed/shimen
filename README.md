@@ -80,7 +80,7 @@ shimen example.com > page.md
 | `d` `u` / `Ctrl-d` `Ctrl-u` | Scroll half a page |
 | `Space` `b` / `PgDn` `PgUp` | Scroll a full page |
 | `gg` `G` / `Home` `End` | Go to top / bottom |
-| `Tab` `Shift-Tab` / `]` `[` | Select next / previous link |
+| `l` `h` / `Tab` `Shift-Tab` | Select next / previous link |
 | `Enter` | Follow selected link |
 | `f` | Show link hints; type a hint to follow it |
 | `H` `L` / `←` `→` / `Backspace` | Back / forward |

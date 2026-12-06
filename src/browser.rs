@@ -35,7 +35,7 @@ pub struct Config {
 const HINT_CHARS: &[u8] = b"asdfghjklqwertyuiopzxcvbnm";
 
 const HELP: &[&str] = &[
-    "  j k  ↓ ↑     scroll             Tab  S-Tab   next / previous link  ",
+    "  j k  ↓ ↑     scroll             l h  Tab     next / previous link  ",
     "  d u          half page          Enter        follow selected link  ",
     "  space b      full page          f            follow link by hint   ",
     "  gg G         top / bottom       click        follow link           ",
@@ -629,11 +629,11 @@ impl Browser {
             KeyCode::Char('g') => self.pending_g = true,
             KeyCode::Home => self.page_mut().scroll = 0,
             KeyCode::Char('G') | KeyCode::End => self.scroll_by(isize::MAX / 2),
-            KeyCode::Tab | KeyCode::Char(']') => self.select_link(true),
-            KeyCode::BackTab | KeyCode::Char('[') => self.select_link(false),
+            KeyCode::Tab | KeyCode::Char('l') => self.select_link(true),
+            KeyCode::BackTab | KeyCode::Char('h') => self.select_link(false),
             KeyCode::Enter => match self.page().selected {
                 Some(a) => self.follow(a),
-                None => self.message = Some("no link selected — Tab to select, f for hints".into()),
+                None => self.message = Some("no link selected — l to select, f for hints".into()),
             },
             KeyCode::Char('f') => {
                 if self.visible_anchors().is_empty() {
@@ -642,14 +642,14 @@ impl Browser {
                     self.mode = Mode::Hint(String::new());
                 }
             }
-            KeyCode::Char('H' | 'h') | KeyCode::Backspace | KeyCode::Left => {
+            KeyCode::Char('H') | KeyCode::Backspace | KeyCode::Left => {
                 if self.cur > 0 {
                     self.cur -= 1;
                 } else {
                     self.message = Some("no previous page".into());
                 }
             }
-            KeyCode::Char('L' | 'l') | KeyCode::Right => {
+            KeyCode::Char('L') | KeyCode::Right => {
                 if self.cur + 1 < self.history.len() {
                     self.cur += 1;
                 } else {
