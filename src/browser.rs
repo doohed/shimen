@@ -42,7 +42,7 @@ const HELP: &[&str] = &[
     "  H L          back / forward     o  O         open URL / edit URL   ",
     "  r            reload             y            copy link URL         ",
     "  Esc          clear selection    q            quit                  ",
-    "  e            edit local file                                       ",
+    "  e            edit local file    j k (dirs)   next / previous file  ",
 ];
 
 struct Page {
@@ -204,6 +204,12 @@ impl Browser {
 
     fn page(&self) -> &Page {
         &self.history[self.cur]
+    }
+
+    /// Whether the current page is a local directory listing.
+    fn is_listing(&self) -> bool {
+        let url = &self.page().url;
+        url.scheme() == "file" && url.path().ends_with('/')
     }
 
     fn page_mut(&mut self) -> &mut Page {
@@ -619,6 +625,9 @@ impl Browser {
             KeyCode::Char('e') if ctrl => self.scroll_by(1),
             KeyCode::Char('y') if ctrl => self.scroll_by(-1),
             KeyCode::Char('q') => self.quit = true,
+            // In a directory listing, j/k move between entries like a file manager.
+            KeyCode::Char('j') | KeyCode::Down if self.is_listing() => self.select_link(true),
+            KeyCode::Char('k') | KeyCode::Up if self.is_listing() => self.select_link(false),
             KeyCode::Char('j') | KeyCode::Down => self.scroll_by(1),
             KeyCode::Char('k') | KeyCode::Up => self.scroll_by(-1),
             KeyCode::Char('d') => self.scroll_by(half),

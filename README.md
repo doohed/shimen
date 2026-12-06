@@ -81,6 +81,7 @@ shimen example.com > page.md
 | `Space` `b` / `PgDn` `PgUp` | Scroll a full page |
 | `gg` `G` / `Home` `End` | Go to top / bottom |
 | `l` `h` / `Tab` `Shift-Tab` | Select next / previous link |
+| `j` `k` in a directory listing | Select next / previous file |
 | `Enter` | Follow selected link |
 | `f` | Show link hints; type a hint to follow it |
 | `H` `L` / `←` `→` / `Backspace` | Back / forward |
